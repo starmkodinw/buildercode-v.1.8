@@ -1,0 +1,285 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { COIN_INFO_EN } from "@/lib/coins";
+import { fetchAllMids } from "@/lib/hl/client";
+import { getAllBlogPosts } from "@/lib/blog";
+import { getAllNews } from "@/lib/news";
+import CoinsPageClient from "@/components/coin/CoinspageClient";
+
+export const metadata: Metadata = {
+  title: "All Assets — Trade Crypto, Stocks, Gold, Oil",
+  description:
+    "Over 200 tradable assets on SiamDEX including Crypto, US Stocks, Gold, Oil, Indices and Forex. No KYC. Trade 24/7.",
+  keywords: [
+    "SiamDEX",
+    "trade crypto",
+    "trade gold online",
+    "trade oil online",
+    "trade US stocks",
+  ],
+  alternates: {
+    canonical: "https://siamdex.com/en/coins",
+    languages: {
+      th: "https://siamdex.com/coins",
+      en: "https://siamdex.com/en/coins",
+      lo: "https://siamdex.com/lo/coins",
+      "x-default": "https://siamdex.com/coins",
+    },
+  },
+  openGraph: {
+    title: "All Assets",
+    description: "Trade Crypto, Stocks, Gold, Oil — 200+ assets. No KYC.",
+    url: "https://siamdex.com/en/coins",
+    type: "website",
+    images: [
+      { url: "https://siamdex.com/coinspage.webp", width: 1200, height: 630 },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    site: "@siamdex",
+    title: "SiamDEX",
+    description: "Trade Crypto, US Stocks, Gold, Oil, Indices — 200+ assets.",
+    images: ["/coinspage.webp"],
+  },
+  robots: { index: true, follow: true },
+};
+
+function fmtPrice(px: string | undefined) {
+  if (!px) return null;
+  const n = Number(px);
+  if (!n) return null;
+  if (n >= 1000)
+    return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  return n.toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  });
+}
+
+export default async function CoinsPageEn() {
+  const mids = await fetchAllMids();
+  const blogs = getAllBlogPosts("en").slice(0, 4);
+  const news = getAllNews("en")
+    .filter((news) => news.coverImage)
+    .slice(0, 3);
+  const allCoins = Object.entries(COIN_INFO_EN);
+
+  const coinData = allCoins.map(([key, coin]) => {
+    const rawKey =
+      coin.isHip3 && coin.dex && coin.ticker
+        ? `${coin.dex}:${coin.ticker}`
+        : key;
+    const price = mids[rawKey] ?? mids[key];
+    return { key, coin, price: fmtPrice(price) };
+  });
+
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Home",
+        item: "https://siamdex.com/en",
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "All Assets",
+        item: "https://siamdex.com/en/coins",
+      },
+    ],
+  };
+
+  const itemListSchema = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Tradable Assets on SiamDEX",
+    numberOfItems: allCoins.length,
+    itemListElement: allCoins.slice(0, 20).map(([key, coin], i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: coin.nameEn,
+      url: `https://siamdex.com/en/coins/${key.toLowerCase()}`,
+    })),
+  };
+
+  return (
+    <div className="min-h-screen bg-[#080c14] text-white">
+      <div className="fixed inset-0 pointer-events-none z-0">
+        <div className="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] rounded-full bg-blue-600/8 blur-[120px]" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] rounded-full bg-indigo-500/6 blur-[100px]" />
+      </div>
+
+      {/* Navbar */}
+      <div className="relative z-10 border-b border-white/5 bg-[#080c14]/80 backdrop-blur-xl px-6 py-4 flex items-center justify-between">
+        <Link href="/en" className="text-sm font-semibold text-white/70 hover:text-white transition-colors">
+          ← SiamDEX
+        </Link>
+        <span className="text-xs text-white/50">All Assets</span>
+      </div>
+
+      <div className="relative z-10 max-w-4xl mx-auto px-6 py-12">
+        {/* Hero */}
+        <div className="mb-12 text-center space-y-4">
+          <h1 className="text-4xl font-black tracking-tight">
+            Trade Every Asset{" "}
+            <span className="text-blue-400">in One Place</span>
+          </h1>
+          <p className="text-white/60 text-sm max-w-xl mx-auto leading-relaxed">
+            Crypto · US Stocks · Gold · Oil · Indices · Forex — {allCoins.length}+ assets.
+            No KYC · 24/7 · 100% Onchain
+          </p>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <Link
+              href="/en/trade"
+              className="px-6 py-2.5 rounded-xl text-sm font-bold
+                         bg-gradient-to-r from-blue-600 to-blue-500 text-white
+                         shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40
+                         hover:scale-[1.02] transition-all duration-200"
+            >
+              Start Trading →
+            </Link>
+            <Link
+              href="/en/guide"
+              className="px-6 py-2.5 rounded-xl text-sm font-semibold
+                         border border-white/15 text-white/70
+                         hover:border-white/30 hover:text-white hover:bg-white/5
+                         transition-all duration-200"
+            >
+              Read Guide
+            </Link>
+          </div>
+        </div>
+
+        {/* Category tabs + Coins Grid */}
+        <CoinsPageClient coinData={coinData} locale="en" />
+
+        {/* Latest Blog */}
+        <section className="my-12">
+          <div className="flex items-center justify-between mb-5">
+            <h2 className="text-lg font-black text-white">Latest Articles</h2>
+            <Link href="/en/blog" className="text-xs text-blue-400 hover:text-blue-300 transition-colors">
+              View all →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {blogs.map((post) => (
+              <Link
+                key={post.slug}
+                href={`/en/blog/${post.slug}`}
+                className="group rounded-xl border border-white/8 bg-white/[0.02]
+                           hover:border-blue-500/20 hover:bg-blue-500/5
+                           p-4 transition-all duration-200"
+              >
+                {post.coverImage && (
+                  <div className="w-full rounded-lg overflow-hidden mb-3" style={{ aspectRatio: "16/9" }}>
+                    <img
+                      src={post.coverImage}
+                      alt={post.title}
+                      className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                    />
+                  </div>
+                )}
+                <div className="flex items-center gap-2 mb-1.5">
+                  <span className="text-[10px] text-blue-300 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full">
+                    {post.category}
+                  </span>
+                </div>
+                <h3 className="text-sm font-bold text-white group-hover:text-blue-300 transition-colors leading-snug">
+                  {post.title}
+                </h3>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* Latest News */}
+        <section className="mb-12">
+          <div className="flex items-center justify-between mb-5">
+            <h2 className="text-lg font-black text-white">Latest News</h2>
+            <Link href="/en/news" className="text-xs text-blue-400 hover:text-blue-300 transition-colors">
+              View all →
+            </Link>
+          </div>
+          <div className="flex flex-col gap-3">
+            {news.map((article) => (
+              <Link
+                key={article.slug}
+                href={`/en/news/${article.slug}`}
+                className="group flex items-start justify-between gap-4 p-4
+                           rounded-xl border border-white/8 bg-white/[0.02]
+                           hover:border-blue-500/20 hover:bg-blue-500/5
+                           transition-all duration-200"
+              >
+                <div className="flex-1 min-w-0">
+                  {article.coverImage && (
+                    <div className="w-full rounded-lg overflow-hidden mb-3" style={{ aspectRatio: "16/9" }}>
+                      <img
+                        src={article.coverImage}
+                        alt={article.title}
+                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                      />
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse shrink-0" />
+                      <span className="text-[10px] text-white/40">{article.category}</span>
+                    </div>
+                    <div className="flex w-full justify-between">
+                      <span className="text-sm font-bold text-white group-hover:text-white transition-colors leading-snug">
+                        {article.title}
+                      </span>
+                      <svg className="w-4 h-4 text-white/20 group-hover:text-blue-400 shrink-0 mt-0.5 transition-colors"
+                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* Bottom CTA */}
+        <div className="relative rounded-2xl overflow-hidden border border-blue-500/20 p-10 text-center">
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-600/10 via-indigo-600/5 to-transparent" />
+          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-blue-400/40 to-transparent" />
+          <div className="relative">
+            <h2 className="text-2xl font-black text-white mb-2">Ready to Trade?</h2>
+            <p className="text-white/50 text-sm mb-6">
+              No KYC · No middleman · All assets · 24/7
+            </p>
+            <div className="flex items-center justify-center gap-3">
+              <Link
+                href="/en/trade"
+                className="px-8 py-3 rounded-xl text-sm font-bold
+                           bg-gradient-to-r from-blue-600 to-blue-500 text-white
+                           shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50
+                           hover:scale-[1.02] transition-all duration-200"
+              >
+                Start Trading →
+              </Link>
+              <Link
+                href="/en/guide"
+                className="px-8 py-3 rounded-xl text-sm font-semibold
+                           border border-white/15 text-white/70
+                           hover:border-white/30 hover:text-white hover:bg-white/5
+                           transition-all duration-200"
+              >
+                Read Guide First
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }} />
+    </div>
+  );
+}
